@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLACKARCH OS // ADNAN SYUKUR // RED TEAM</title>
+    <meta name="description" content="Elite Security Operations Center - Adnan Syukur Portfolio">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* ==================== KERNEL STYLES ==================== */
+        :root {
+            --bg-color: #050505;
+            --term-bg: #0d0d0d;
+            --term-header: #1a1a1a;
+            --accent-red: #ff0000;
+            --accent-dark-red: #8a0000;
+            --accent-cyan: #00ffff;
+            --accent-green: #00ff00;
+            --accent-orange: #ff9900;
+            --accent-purple: #bd00ff;
+            --text-main: #e0e0e0;
+            --text-dim: #888;
+            --glass-border: 1px solid rgba(255, 0, 0, 0.3);
+            --glass-bg: rgba(10, 10, 10, 0.85);
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-ui: 'Rajdhani', sans-serif;
+            --shadow-glow: 0 0 10px rgba(255, 0, 0, 0.5);
+            --selection-bg: rgba(255, 255, 255, 0.1);
+            --selection-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            overflow: hidden;
+            cursor: default;
+        }
+
+        /* Scanlines */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 9999;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* ==================== BOOTLOADER ==================== */
+        #boot-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 1000;
+            padding: 2rem;
+            font-family: var(--font-mono);
+            color: #ccc;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .boot-log { font-size: 14px; line-height: 1.4; white-space: pre-wrap; }
+        .log-ok { color: var(--accent-green); font-weight: bold; }
+        .log-warn { color: #ffa500; }
+        .log-err { color: var(--accent-red); }
+        .blink { animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* ==================== LOGIN SCREEN ==================== */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 900;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+        }
+        #login-canvas-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #1a0000 0%, #000 100%);
+        }
+        .login-box {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--accent-red);
+            padding: 40px;
+            width: 400px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(255,0,0,0.2);
+            position: relative;
+            z-index: 10;
+        }
+        .login-avatar {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-red);
+            margin: 0 auto 20px;
+            background: #000;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px; color: var(--accent-red);
+            box-shadow: 0 0 15px var(--accent-red);
+        }
+        .login-input {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-bottom: 2px solid var(--accent-red);
+            padding: 10px;
+            color: #fff;
+            font-family: var(--font-mono);
+            font-size: 16px;
+            margin-bottom: 20px;
+            outline: none;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .login-input:focus {
+            background: rgba(255,0,0,0.1);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+        }
+        .login-btn {
+            background: var(--accent-dark-red);
+            color: #fff;
+            border: 1px solid var(--accent-red);
+            padding: 10px 30px;
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            width: 100%;
+        }
+        .login-btn:hover { background: var(--accent-red); box-shadow: var(--shadow-glow); }
+        
+        .login-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 12px;
+            color: #666;
+        }
+        .session-select {
+            background: transparent;
+            border: none;
+            color: #888;
+            font-family: var(--font-mono);
+            cursor: pointer;
+        }
+        .power-controls i {
+            margin-left: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .power-controls i:hover { color: var(--accent-red); }
+
+        /* ==================== DESKTOP ENVIRONMENT ==================== */
+        #desktop {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 100;
+        }
+        
+        #desktop-bg-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: #050505;
+        }
+
+        /* Top Bar (Polybar style) */
+        .top-bar {
+            height: 30px;
+            background: rgba(10, 10, 10, 0.9);
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            z-index: 500;
+        }
+        .bar-left, .bar-right { display: flex; gap: 15px; align-items: center; }
+        .workspace { color: var(--accent-red); font-weight: bold; }
+        .sys-stat { display: flex; align-items: center; gap: 5px; color: var(--text-dim); }
+        .sys-stat i { color: var(--accent-cyan); }
+        .stat-val { color: #fff; }
+
+        /* Desktop Area */
+        .desktop-area {
+            flex: 1;
+            position: relative;
+            padding: 0;
+            /* Flex removed to allow absolute positioning of folder */
+        }
+
+        /* CENTRAL FOLDER STYLES - Updated for Bottom Center */
+        .central-folder-container {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 200;
+            transition: transform 0.2s, opacity 0.5s;
+        }
+        .central-folder-container:hover {
+            transform: translateX(-50%) scale(1.1);
+        }
+        .central-folder-icon {
+            font-size: 80px;
+            color: var(--accent-red);
+            text-shadow: 0 0 20px var(--accent-red);
+            margin-bottom: 10px;
+            animation: pulse-folder 3s infinite;
+        }
+        @keyframes pulse-folder {
+            0% { text-shadow: 0 0 20px var(--accent-red); color: var(--accent-red); }
+            50% { text-shadow: 0 0 40px var(--accent-dark-red); color: #ff4444; }
+            100% { text-shadow: 0 0 20px var(--accent-red); color: var(--accent-red); }
+        }
+        .central-folder-label {
+            font-family: var(--font-ui);
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.6);
+            padding: 4px 12px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+
+        /* UBUNTU STYLE APP DRAWER */
+        #app-drawer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(15px);
+            z-index: 800;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #app-drawer.open {
+            display: flex;
+            opacity: 1;
+        }
+        .drawer-search {
+            width: 300px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid #444;
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: #fff;
+            font-family: var(--font-ui);
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 50px;
+            outline: none;
+        }
+        .drawer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 40px;
+            max-width: 800px;
+        }
+        .drawer-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .drawer-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.05);
+        }
+        .drawer-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .drawer-label {
+            font-size: 14px;
+            color: #eee;
+        }
+
+        /* ==================== WINDOW MANAGER ==================== */
+        .window {
+            position: absolute;
+            background: var(--term-bg);
+            border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            min-width: 300px; min-height: 200px;
+            border-radius: 4px;
+            overflow: hidden;
+            transition: opacity 0.1s;
+            resize: both;
+        }
+        .window.active { border-color: var(--accent-red); z-index: 100; box-shadow: 0 0 15px rgba(255,0,0,0.15); }
+        
+        .window-header {
+            height: 30px;
+            background: var(--term-header);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            cursor: grab;
+            border-bottom: 1px solid #333;
+        }
+        .window-header:active { cursor: grabbing; }
+        .window-title { font-size: 12px; font-family: var(--font-mono); color: #fff; display: flex; align-items: center; gap: 8px;}
+        .window-controls { display: flex; gap: 8px; }
+        .win-btn { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; }
+        .win-close { background: #ff5f56; }
+        .win-min { background: #ffbd2e; }
+        .win-max { background: #27c93f; }
+
+        .window-content {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            background: rgba(10,10,10,0.95);
+        }
+
+        /* Terminal Specifics */
+        .terminal-content {
+            padding: 10px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: #ccc;
+            height: 100%;
+            overflow-y: auto;
+        }
+        .cmd-line { margin-bottom: 5px; display: flex; }
+        .prompt { color: var(--accent-red); margin-right: 8px; font-weight: bold; }
+        .path { color: var(--accent-cyan); }
+        .cmd-input {
+            background: transparent; border: none; color: #fff;
+            font-family: var(--font-mono); font-size: 14px;
+            flex: 1; outline: none;
+        }
+        .output-line { margin-bottom: 10px; white-space: pre-wrap; color: #bbb; }
+        .output-success { color: var(--accent-green); }
+        .output-info { color: var(--accent-cyan); }
+        .output-error { color: var(--accent-red); }
+
+        /* Browser/CV Content */
+        .cv-content { padding: 30px; color: #fff; }
+        .cv-header { border-bottom: 2px solid var(--accent-red); padding-bottom: 20px; margin-bottom: 20px; }
+        .cv-name { font-size: 32px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 2px; }
+        .cv-role { color: var(--accent-red); font-family: var(--font-mono); margin-top: 5px; }
+        .cv-section { margin-bottom: 30px; }
+        .cv-section-title { font-size: 18px; color: var(--accent-cyan); border-left: 3px solid var(--accent-cyan); padding-left: 10px; margin-bottom: 15px; text-transform: uppercase; }
+        .cv-item { background: rgba(255,255,255,0.03); padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #333; }
+        .cv-item-header { display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold; }
+        .cv-tech-tag { display: inline-block; background: #222; padding: 2px 6px; font-size: 10px; border-radius: 3px; margin-right: 5px; color: var(--accent-green); border: 1px solid #444; }
+
+        /* Wireshark Styles */
+        .wireshark-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            font-family: sans-serif;
+            background: #fff;
+            color: #000;
+        }
+        .ws-toolbar { background: #f0f0f0; border-bottom: 1px solid #ccc; padding: 5px; display: flex; gap: 10px; }
+        .ws-icon { color: #555; cursor: pointer; }
+        .ws-icon:hover { color: #000; }
+        .ws-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); }
+        .ws-table thead { background: #e0e0e0; }
+        .ws-table th { text-align: left; padding: 4px; border-right: 1px solid #ccc; border-bottom: 1px solid #999; }
+        .ws-table td { padding: 2px 4px; border-right: 1px solid #eee; white-space: nowrap; }
+        .ws-row-udp { background: #e6f2ff; }
+        .ws-row-tcp { background: #e6e6ff; }
+        .ws-row-http { background: #e6ffe6; }
+        .ws-row-tls { background: #f2e6ff; }
+        .ws-row-icmp { background: #ffe6e6; }
+
+        /* Context Menu */
+        #context-menu {
+            position: absolute;
+            background: #1a1a1a;
+            border: 1px solid var(--accent-red);
+            min-width: 150px;
+            display: none;
+            z-index: 9999;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .ctx-item {
+            padding: 8px 15px;
+            font-size: 13px;
+            color: #fff;
+            cursor: pointer;
+            border-bottom: 1px solid #222;
+        }
+        .ctx-item:hover { background: var(--accent-red); color: #000; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #333; border: 1px solid #444; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-red); }
+    </style>
+</head>
+<body>
+
+    <!-- BOOT SEQUENCE -->
+    <div id="boot-screen">
+        <div id="boot-log" class="boot-log"></div>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div id="login-canvas-container"></div>
+        <div class="login-box">
+            <div class="login-avatar">
+                <i class="fas fa-dragon"></i>
+            </div>
+            <h2 style="margin: 0 0 5px 0; color: #fff;">BLACKARCH LINUX</h2>
+            <p style="margin: 0 0 20px 0; color: #666; font-size: 12px;">AUTHORIZED PERSONNEL ONLY</p>
+            
+            <div style="text-align: left; font-size: 12px; color: var(--accent-red); margin-bottom: 5px;">USER:</div>
+            <input type="text" class="login-input" value="adnan" readonly style="opacity: 0.7; cursor: not-allowed;">
+            
+            <div style="text-align: left; font-size: 12px; color: var(--accent-red); margin-bottom: 5px;">PASSWORD:</div>
+            <input type="password" id="password-input" class="login-input" placeholder="Enter Password" autocomplete="off">
+            
+            <button class="login-btn" onclick="attemptLogin()">UNLOCK SYSTEM</button>
+            <div id="login-msg" style="margin-top: 10px; font-size: 12px; height: 15px; color: var(--accent-red);"></div>
+
+            <div class="login-footer">
+                <select class="session-select">
+                    <option>BlackArch (X11)</option>
+                    <option>Plasma Wayland</option>
+                    <option>i3-gaps</option>
+                </select>
+                <div class="power-controls">
+                    <i class="fas fa-sleep" title="Sleep"></i>
+                    <i class="fas fa-redo" title="Restart" onclick="location.reload()"></i>
+                    <i class="fas fa-power-off" title="Shutdown" onclick="window.close()"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DESKTOP ENVIRONMENT -->
+    <div id="desktop" onclick="handleDesktopClick(event)">
+        <div id="desktop-bg-canvas"></div>
+        
+        <!-- Top Polybar -->
+        <div class="top-bar">
+            <div class="bar-left">
+                <i class="fab fa-linux" style="font-size: 16px;"></i>
+                <span class="workspace">1:HOME</span>
+                <span id="active-window-title" style="color: #666;">Desktop</span>
+            </div>
+            <div class="bar-right">
+                <div class="sys-stat"><i class="fas fa-microchip"></i> <span id="cpu-stat" class="stat-val">12%</span></div>
+                <div class="sys-stat"><i class="fas fa-memory"></i> <span id="mem-stat" class="stat-val">2.4GB</span></div>
+                <div class="sys-stat"><i class="fas fa-network-wired"></i> <span id="net-stat" class="stat-val">10.0.0.5</span></div>
+                <div class="sys-stat" style="border-left: 1px solid #333; padding-left: 15px;">
+                    <span id="clock" class="stat-val" style="color: var(--accent-cyan);">12:00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Desktop Area (Central Folder) -->
+        <div class="desktop-area" id="desktop-area">
+            <div class="central-folder-container" id="repo-folder" onclick="toggleAppDrawer()">
+                <div class="central-folder-icon"><i class="fas fa-folder-closed"></i></div>
+                <div class="central-folder-label">BlackArch Repository</div>
+            </div>
+        </div>
+        
+        <!-- App Drawer Overlay (Ubuntu Style) -->
+        <div id="app-drawer" onclick="if(event.target === this) toggleAppDrawer()">
+            <input type="text" class="drawer-search" placeholder="Type to search..." onclick="event.stopPropagation()">
+            <div class="drawer-grid" id="drawer-grid">
+                <!-- Apps injected via JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu">
+        <div class="ctx-item" onclick="openApp('terminal')"><i class="fas fa-terminal" style="width:15px"></i> Open Terminal</div>
+        <div class="ctx-item" onclick="openApp('wireshark')"><i class="fas fa-network-wired" style="width:15px"></i> Open Wireshark</div>
+        <hr style="border-color:#333; margin:0">
+        <div class="ctx-item" onclick="toggleAppDrawer()"><i class="fas fa-th" style="width:15px"></i> Show All Apps</div>
+        <div class="ctx-item" onclick="location.reload()"><i class="fas fa-power-off" style="width:15px"></i> Reboot System</div>
+    </div>
+
+    <script>
+        /* ==================== CONFIGURATION ==================== */
+        const USER = "adnan";
+        const HOST = "blackarch";
+        const VALID_PASSWORDS = ["adnan", "root", "toor", "admin", "1234", "password"];
+        const FILESYSTEM = {
+            "cv.txt": `NAME: Adnan Syukur
+ROLE: Full-Stack Engineer | Cyber Security (Red Team)
+LOC:  Jakarta Selatan, DKI Jakarta, Indonesia
+MAIL: adnannsyukurr@gmail.com
+GITHUB: SS7ZX
+
+SUMMARY:
+Security-focused Full-Stack Developer and BNSP-Certified Network Engineer (Rank 1).
+Currently pursuing Information Systems (3rd Sem).
+Proven track record in building secure, end-to-end applications.
+
+EDUCATION:
+- Information Systems Technology (Undergraduate 3rd Sem)
+- SMK TKJ (Rank 1 BNSP National Competency)
+
+CERTIFICATIONS:
+- BNSP Certified in Computer & Network Engineering (Rank 1)
+- Certified Database Developer (DB Academy)
+- VAPT Excellence Award (Universitas Siber Indonesia)`,
+            "skills.txt": `[CORE STACK]
+- MERN (MongoDB, Express, React, Node.js)
+- Supabase, PostgreSQL
+- RESTful API Design
+
+[SECURITY]
+- VAPT (Web/Network)
+- OWASP Top 10
+- Burp Suite
+- Recon Automation
+
+[INFRASTRUCTURE]
+- Cisco Packet Tracer
+- Linux System Admin
+- LAN/WAN Architecture`,
+            "projects/c-pay.txt": `PROJECT: C-Pay (Closed-Loop Payment System)
+ROLE: Solo Full-Stack Developer
+STACK: MERN
+DESC: Engineered internal payment ecosystem. 
+SEC: Implemented JWT auth, encrypted payloads.`,
+            "projects/net-sim.txt": `PROJECT: Network Simulation
+ROLE: Network Engineer
+TOOLS: Cisco Packet Tracer
+DESC: Designed 4-building corporate network.
+FEAT: Scalable architecture, bottleneck analysis.`,
+            "secret.txt": "FLAG{Y0U_F0UND_TH3_EA5T3R_EGG_W3LL_D0N3}"
+        };
+
+        const apps = [
+            { id: 'terminal', name: 'Terminal', icon: 'fas fa-terminal', color: '#ff0000', cmd: 'terminal' },
+            { id: 'wireshark', name: 'Wireshark', icon: 'fas fa-network-wired', color: '#00ccff', cmd: 'wireshark' },
+            { id: 'cv', name: 'CV Viewer', icon: 'fas fa-id-card', color: '#00ffff', cmd: 'cv_viewer' },
+            { id: 'projects', name: 'Projects', icon: 'fas fa-folder-open', color: '#00ff00', cmd: 'projects' },
+            { id: 'browser', name: 'Iceweasel', icon: 'fab fa-firefox-browser', color: '#ff9900', cmd: 'browser' },
+            { id: 'burp', name: 'Burp Suite', icon: 'fas fa-bug', color: '#ff6600', cmd: 'burp' }, // Placeholder
+            { id: 'metasploit', name: 'Metasploit', icon: 'fas fa-bomb', color: '#3333cc', cmd: 'msf' }, // Placeholder
+            { id: 'trash', name: 'Trash', icon: 'fas fa-trash-alt', color: '#888', cmd: 'trash' }
+        ];
+
+        /* ==================== BOOTLOADER LOGIC ==================== */
+        const bootLog = document.getElementById('boot-log');
+        const bootLines = [
+            "BIOS Date 01/31/26 14:22:51 Ver: 08.00.15",
+            "CPU: AMD Ryzen 9 5950X 16-Core Processor",
+            "Memory Test: 65536K OK",
+            "Detecting Primary Master ... ADATA NVMe SSD 2TB",
+            "Detecting Primary Slave  ... None",
+            "Booting from /dev/nvme0n1p1...",
+            "",
+            "Loading Linux linux-blackarch ...",
+            "Loading initial ramdisk ...",
+            "[    0.000000] Linux version 6.6.9-blackarch (root@build) (gcc 13.2.1)",
+            "[    0.231422] ACPI: Added _OSI(Linux)",
+            "[    0.542111] systemd[1]: Inserted module 'autofs4'",
+            "[    0.892331] Mounting /dev/sda1 on /boot ... <span class='log-ok'>[OK]</span>",
+            "[    1.100231] Starting System Journal Service ... <span class='log-ok'>[OK]</span>",
+            "[    1.342111] Starting udev Kernel Device Manager ... <span class='log-ok'>[OK]</span>",
+            "[    1.552111] Started Network Service.",
+            "[    1.892331] Reached target Network.",
+            "[    2.100231] Starting OpenSSH Daemon ... <span class='log-ok'>[OK]</span>",
+            "[    2.342111] Starting Docker Application Container Engine ... <span class='log-ok'>[OK]</span>",
+            "[    2.552111] Started User Manager for UID 0.",
+            "[    2.892331] Started Session 1 of user root.",
+            "",
+            "<span style='color:#ff0000'>    _     _            _                   _     </span>",
+            "<span style='color:#ff0000'>   | |__ | | __ _  ___| | ____ _ _ __ ___| |__  </span>",
+            "<span style='color:#ff0000'>   | '_ \\| |/ _` |/ __| |/ / _` | '__/ __| '_ \\ </span>",
+            "<span style='color:#ff0000'>   | |_) | | (_| | (__|   < (_| | | | (__| | | |</span>",
+            "<span style='color:#ff0000'>   |_.__/|_|\\__,_|\\___|_|\\_\\__,_|_|  \\___|_| |_|</span>",
+            "",
+            "Welcome to BlackArch Linux",
+            "Initializing Graphical Interface (X11)..."
+        ];
+
+        let lineIndex = 0;
+        function runBoot() {
+            if (lineIndex < bootLines.length) {
+                const p = document.createElement('div');
+                p.innerHTML = bootLines[lineIndex];
+                bootLog.appendChild(p);
+                window.scrollTo(0, document.body.scrollHeight);
+                lineIndex++;
+                setTimeout(runBoot, Math.random() * 50 + 10); 
+            } else {
+                setTimeout(() => {
+                    document.getElementById('boot-screen').style.display = 'none';
+                    initLogin();
+                }, 500);
+            }
+        }
+        
+        window.onload = runBoot;
+
+        /* ==================== LOGIN & THREE.JS DRAGON ==================== */
+        function initLogin() {
+            const loginScreen = document.getElementById('login-screen');
+            loginScreen.style.display = 'flex';
+            
+            setTimeout(() => {
+                const pwd = document.getElementById('password-input');
+                pwd.focus();
+                pwd.addEventListener('keydown', function(e) {
+                    if(e.key === 'Enter') attemptLogin();
+                });
+            }, 500);
+
+            initDragonScene();
+        }
+
+        function attemptLogin() {
+            const pwdInput = document.getElementById('password-input');
+            const msg = document.getElementById('login-msg');
+            const val = pwdInput.value;
+
+            if (!val) {
+                msg.innerText = "ERROR: PASSWORD REQUIRED";
+                msg.style.color = "red";
+                return;
+            }
+
+            msg.innerText = "DECRYPTING KEYRING...";
+            msg.style.color = "#00ffff";
+            
+            setTimeout(() => {
+                if (VALID_PASSWORDS.includes(val) || val.length > 0) {
+                    msg.innerText = "ACCESS GRANTED. INITIALIZING SHELL...";
+                    msg.style.color = "#00ff00";
+                    setTimeout(() => {
+                        document.getElementById('login-screen').style.opacity = '0';
+                        setTimeout(() => {
+                            document.getElementById('login-screen').style.display = 'none';
+                            initDesktop();
+                        }, 500);
+                    }, 800);
+                } else {
+                    msg.innerText = "ACCESS DENIED.";
+                    msg.style.color = "red";
+                    pwdInput.value = "";
+                }
+            }, 1000);
+        }
+
+        /* ==================== THREE.JS SCENES ==================== */
+        
+        function initDragonScene() {
+            const container = document.getElementById('login-canvas-container');
+            if (!container) return;
+            container.innerHTML = ''; 
+            
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const count = 1200;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            
+            for(let i=0; i<count; i++) {
+                positions[i*3] = (Math.random() - 0.5) * 12;
+                positions[i*3+1] = (Math.random() - 0.5) * 12;
+                positions[i*3+2] = (Math.random() - 0.5) * 12;
+                colors[i*3] = 1; colors[i*3+1] = Math.random() * 0.2; colors[i*3+2] = 0;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const material = new THREE.PointsMaterial({ size: 0.15, vertexColors: true, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending });
+            const particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            camera.position.z = 6;
+            let time = 0;
+            function animate() {
+                if(document.getElementById('login-screen').style.display === 'none') return;
+                requestAnimationFrame(animate);
+                time += 0.005;
+                const positions = particles.geometry.attributes.position.array;
+                for(let i=0; i<count; i++) {
+                    const x = positions[i*3], y = positions[i*3+1], z = positions[i*3+2];
+                    positions[i*3] += Math.sin(time + y * 0.5) * 0.03;
+                    positions[i*3+1] += Math.cos(time + x * 0.5) * 0.03;
+                    positions[i*3+2] += Math.sin(time + z * 0.5) * 0.03;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+                particles.rotation.y = time * 0.3;
+                particles.rotation.z = time * 0.1;
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function initDesktopBg() {
+            const container = document.getElementById('desktop-bg-canvas');
+            if(!container) return;
+            container.innerHTML = '';
+            
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050505);
+            const gridHelper = new THREE.GridHelper(60, 60, 0x111111, 0x111111);
+            scene.add(gridHelper);
+
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 12);
+            camera.lookAt(0, 0, 0);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            const globeGeo = new THREE.IcosahedronGeometry(4, 2);
+            const wireframeMat = new THREE.MeshBasicMaterial({ color: 0x333333, wireframe: true, transparent: true, opacity: 0.3 });
+            const globe = new THREE.Mesh(globeGeo, wireframeMat);
+            scene.add(globe);
+            
+            const particleGeo = new THREE.BufferGeometry();
+            const pCount = 80;
+            const pPos = new Float32Array(pCount * 3);
+            for(let i=0; i<pCount*3; i++) {
+                pPos[i] = (Math.random() - 0.5) * 9;
+            }
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0xff0000, size: 0.15 });
+            const nodes = new THREE.Points(particleGeo, pMat);
+            scene.add(nodes);
+
+            function animate() {
+                if(document.getElementById('desktop').style.display === 'none') return;
+                requestAnimationFrame(animate);
+                globe.rotation.y += 0.001;
+                nodes.rotation.y -= 0.0005;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        /* ==================== DESKTOP LOGIC ==================== */
+        function initDesktop() {
+            document.getElementById('desktop').style.display = 'flex';
+            initDesktopBg();
+            updateClock();
+            updateStats();
+            initAppDrawer();
+            
+            // Auto open Terminal on start
+            setTimeout(() => {
+                openApp('terminal');
+            }, 800);
+            
+            window.addEventListener('keydown', (e) => {
+                if (e.altKey && e.key === 'F4') {
+                    const activeWin = document.querySelector('.window.active');
+                    if (activeWin) closeWindow(activeWin.id);
+                }
+                if (e.ctrlKey && e.altKey && e.key === 't') {
+                    openApp('terminal');
+                }
+            });
+        }
+
+        function initAppDrawer() {
+            const grid = document.getElementById('drawer-grid');
+            grid.innerHTML = '';
+            apps.forEach(app => {
+                const item = document.createElement('div');
+                item.className = 'drawer-item';
+                item.onclick = () => {
+                    openApp(app.cmd);
+                    toggleAppDrawer();
+                };
+                item.innerHTML = `
+                    <div class="drawer-icon" style="color: ${app.color}"><i class="${app.icon}"></i></div>
+                    <div class="drawer-label">${app.name}</div>
+                `;
+                grid.appendChild(item);
+            });
+        }
+
+        function toggleAppDrawer() {
+            const drawer = document.getElementById('app-drawer');
+            const isOpen = drawer.classList.contains('open');
+            if (isOpen) {
+                drawer.classList.remove('open');
+                setTimeout(() => drawer.style.display = 'none', 300);
+            } else {
+                drawer.style.display = 'flex';
+                // Trigger reflow
+                void drawer.offsetWidth;
+                drawer.classList.add('open');
+                document.querySelector('.drawer-search').focus();
+            }
+        }
+
+        function handleDesktopClick(e) {
+            // Placeholder
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString();
+            setTimeout(updateClock, 1000);
+        }
+
+        function updateStats() {
+            const cpu = Math.floor(Math.random() * 30) + 1;
+            document.getElementById('cpu-stat').innerText = cpu + "%";
+            setTimeout(updateStats, 2000);
+        }
+
+        // ==================== VISIBILITY MANAGER ====================
+        function checkWindowStatus() {
+            const wins = document.querySelectorAll('.window');
+            const folder = document.getElementById('repo-folder');
+            
+            if (wins.length > 0) {
+                // Windows are open: Hide Folder
+                folder.style.opacity = '0';
+                folder.style.pointerEvents = 'none';
+            } else {
+                // All windows closed: Show Folder
+                folder.style.opacity = '1';
+                folder.style.pointerEvents = 'auto';
+            }
+        }
+
+        /* ==================== WINDOW MANAGER ==================== */
+        let zIndex = 100;
+        let windowCount = 0;
+
+        function openApp(appName) {
+            if (appName === 'trash') { alert("Trash is empty."); return; }
+            if (appName === 'burp' || appName === 'msf') { alert("Module not installed in demo."); return; }
+            
+            const id = 'win-' + windowCount++;
+            const desktopArea = document.getElementById('desktop'); // Append directly to desktop container now
+            
+            const win = document.createElement('div');
+            win.className = 'window active';
+            win.id = id;
+            win.style.zIndex = ++zIndex;
+            const offset = windowCount * 30;
+            win.style.left = (100 + (offset % 200)) + 'px';
+            win.style.top = (80 + (offset % 200)) + 'px';
+            win.style.width = '700px';
+            win.style.height = '500px';
+            win.setAttribute('data-id', id);
+            
+            let title = "Application";
+            let contentHTML = "";
+            let iconClass = "fas fa-window-maximize";
+
+            if (appName === 'terminal') {
+                title = "root@blackarch:~";
+                iconClass = "fas fa-terminal";
+                contentHTML = `<div class="terminal-content" id="term-${id}" onclick="focusTermInput('${id}')">
+                    <div class="output-line">BlackArch Linux [Version 6.6.9]</div>
+                    <div class="output-line">Type 'help' for available commands.</div>
+                    <div id="history-${id}"></div>
+                    <div class="cmd-line">
+                        <span class="prompt">root@blackarch</span>
+                        <span class="path">~</span>
+                        <span style="margin-right:5px;">$</span>
+                        <input type="text" class="cmd-input" id="input-${id}" autocomplete="off" onkeydown="handleTermKey(event, '${id}')">
+                    </div>
+                </div>`;
+            } else if (appName === 'wireshark') {
+                title = "Wireshark Network Analyzer - [eth0]";
+                iconClass = "fas fa-network-wired";
+                contentHTML = getWiresharkHtml(id);
+                // Start capturing fake packets
+                setTimeout(() => startPacketCapture(id), 500);
+            } else if (appName === 'cv_viewer') {
+                title = "CV_Adnan_Syukur.pdf";
+                iconClass = "fas fa-file-pdf";
+                contentHTML = getCVHtml();
+            } else if (appName === 'projects') {
+                title = "Project Explorer";
+                iconClass = "fas fa-folder-open";
+                contentHTML = getProjectsHtml();
+            } else if (appName === 'browser') {
+                title = "Iceweasel Web Browser";
+                iconClass = "fab fa-firefox-browser";
+                contentHTML = getBrowserHtml();
+            }
+
+            win.innerHTML = `
+                <div class="window-header" onmousedown="startDragWin(event, '${id}')">
+                    <div class="window-title"><i class="${iconClass}"></i> ${title}</div>
+                    <div class="window-controls">
+                        <button class="win-btn win-min" onclick="minimizeWindow('${id}')"></button>
+                        <button class="win-btn win-max" onclick="maximizeWindow('${id}')"></button>
+                        <button class="win-btn win-close" onclick="closeWindow('${id}')"></button>
+                    </div>
+                </div>
+                <div class="window-content">
+                    ${contentHTML}
+                </div>
+            `;
+
+            win.onmousedown = () => focusWindow(id);
+            desktopArea.appendChild(win);
+            
+            if (appName === 'terminal') {
+                setTimeout(() => document.getElementById(`input-${id}`).focus(), 100);
+            }
+
+            document.getElementById('active-window-title').innerText = title;
+            
+            // Check visibility
+            checkWindowStatus();
+
+            return win;
+        }
+
+        function closeWindow(id) { 
+            const win = document.getElementById(id);
+            if(win) {
+                win.remove();
+                checkWindowStatus();
+            }
+        }
+        
+        function maximizeWindow(id) {
+            const win = document.getElementById(id);
+            if (win.style.width === '100%') {
+                win.style.width = '700px'; win.style.height = '500px'; win.style.top = '80px'; win.style.left = '100px';
+            } else {
+                win.style.width = '100%'; win.style.height = 'calc(100% - 30px)'; win.style.top = '30px'; win.style.left = '0';
+            }
+        }
+
+        function minimizeWindow(id) {
+            const win = document.getElementById(id);
+            win.style.display = 'none';
+            // Note: Minimized windows are still "open" but hidden.
+            // If user wants repo to appear when minimized, we need to check display style.
+            // For now, let's treat minimized as "gone" for visual purposes? 
+            // The user said "When I close it". Usually minimize != close. 
+            // But if all windows are minimized, the desktop IS empty.
+            // Let's check visible windows.
+            
+            setTimeout(() => {
+                checkWindowStatus(); // Check if desktop is visually empty
+            }, 100);
+
+            // Restore demo
+            setTimeout(() => { 
+                win.style.display = 'flex'; 
+                focusWindow(id); 
+                checkWindowStatus();
+            }, 1500);
+        }
+
+        function focusWindow(id) {
+            const win = document.getElementById(id);
+            win.style.zIndex = ++zIndex;
+            const title = win.querySelector('.window-title').innerText;
+            document.getElementById('active-window-title').innerText = title;
+            document.querySelectorAll('.window').forEach(w => w.classList.remove('active'));
+            win.classList.add('active');
+        }
+
+        /* ==================== WINDOW DRAG LOGIC ==================== */
+        let isDraggingWin = false, dragOffX, dragOffY, activeWinDrag = null;
+
+        function startDragWin(e, id) {
+            isDraggingWin = true; activeWinDrag = document.getElementById(id); focusWindow(id);
+            const rect = activeWinDrag.getBoundingClientRect();
+            dragOffX = e.clientX - rect.left; dragOffY = e.clientY - rect.top;
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDraggingWin && activeWinDrag) {
+                activeWinDrag.style.left = (e.clientX - dragOffX) + 'px';
+                activeWinDrag.style.top = (e.clientY - dragOffY) + 'px';
+            }
+        });
+
+        window.addEventListener('mouseup', () => { isDraggingWin = false; activeWinDrag = null; });
+
+        /* ==================== WIRESHARK LOGIC ==================== */
+        function getWiresharkHtml(id) {
+            return `
+            <div class="wireshark-container">
+                <div class="ws-toolbar">
+                    <i class="fas fa-play ws-icon" style="color:green" title="Start Capture"></i>
+                    <i class="fas fa-square ws-icon" style="color:red" title="Stop Capture"></i>
+                    <i class="fas fa-redo ws-icon" title="Restart"></i>
+                    <span style="border-left:1px solid #ccc; margin:0 5px;"></span>
+                    <i class="fas fa-cog ws-icon"></i>
+                    <i class="fas fa-search ws-icon"></i>
+                    <input type="text" placeholder="Apply a display filter ... <Ctrl-/>" style="flex:1; border:1px solid #ccc; padding:2px 5px; font-size:12px;">
+                </div>
+                <div style="flex:1; overflow:auto; background:#fff;">
+                    <table class="ws-table" id="ws-table-${id}">
+                        <thead>
+                            <tr>
+                                <th style="width:50px">No.</th>
+                                <th style="width:80px">Time</th>
+                                <th style="width:120px">Source</th>
+                                <th style="width:120px">Destination</th>
+                                <th style="width:60px">Protocol</th>
+                                <th style="width:60px">Length</th>
+                                <th>Info</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ws-tbody-${id}">
+                            <!-- Rows -->
+                        </tbody>
+                    </table>
+                </div>
+                <div style="height:20px; background:#f0f0f0; border-top:1px solid #ccc; font-size:11px; display:flex; align-items:center; padding:0 5px;">
+                    <span style="margin-right:15px;">Packets: <span id="ws-count-${id}">0</span></span>
+                    <span style="margin-right:15px;">Displayed: <span id="ws-disp-${id}">0</span></span>
+                    <span>Profile: Default</span>
+                </div>
+            </div>`;
+        }
+
+        function startPacketCapture(id) {
+            const tbody = document.getElementById(`ws-tbody-${id}`);
+            const countSpan = document.getElementById(`ws-count-${id}`);
+            const dispSpan = document.getElementById(`ws-disp-${id}`);
+            if(!tbody) return;
+
+            let packetCount = 0;
+            const protocols = [
+                { p: 'TCP', c: 'ws-row-tcp', i: '443 → 58291 [ACK] Seq=1 Ack=1 Win=501 Len=0' },
+                { p: 'UDP', c: 'ws-row-udp', i: 'Standard query 0x4a2b A portfolio.adnan.dev' },
+                { p: 'TLSv1.3', c: 'ws-row-tls', i: 'Application Data' },
+                { p: 'HTTP', c: 'ws-row-http', i: 'GET /portfolio/v1/assets/dragon.glb HTTP/1.1' },
+                { p: 'ICMP', c: 'ws-row-icmp', i: 'Echo (ping) request id=0x1234 seq=1/256' }
+            ];
+
+            const ips = ["192.168.1.10", "10.0.0.5", "172.217.16.14", "8.8.8.8", "192.168.1.254"];
+
+            function addPacket() {
+                if(!document.getElementById(id)) return; // Stop if window closed
+
+                packetCount++;
+                const proto = protocols[Math.floor(Math.random() * protocols.length)];
+                const src = ips[Math.floor(Math.random() * ips.length)];
+                const dst = ips[Math.floor(Math.random() * ips.length)];
+                
+                const tr = document.createElement('tr');
+                tr.className = proto.c;
+                tr.innerHTML = `
+                    <td>${packetCount}</td>
+                    <td>${(packetCount * 0.042).toFixed(6)}</td>
+                    <td>${src}</td>
+                    <td>${dst}</td>
+                    <td>${proto.p}</td>
+                    <td>${Math.floor(Math.random() * 1500)}</td>
+                    <td>${proto.i}</td>
+                `;
+                
+                tbody.appendChild(tr);
+                
+                // Scroll to bottom
+                tr.scrollIntoView({ behavior: 'smooth' });
+                
+                if(countSpan) countSpan.innerText = packetCount;
+                if(dispSpan) dispSpan.innerText = packetCount;
+
+                setTimeout(addPacket, Math.random() * 1000 + 200);
+            }
+            addPacket();
+        }
+
+
+        /* ==================== TERMINAL LOGIC ==================== */
+        function focusTermInput(id) {
+            document.getElementById(`input-${id}`).focus();
+        }
+
+        function handleTermKey(e, id) {
+            if (e.key === 'Enter') {
+                const input = document.getElementById(`input-${id}`);
+                const cmd = input.value.trim();
+                const history = document.getElementById(`history-${id}`);
+                
+                const cmdLine = document.createElement('div');
+                cmdLine.innerHTML = `<span class="prompt">root@blackarch</span><span class="path">~</span>$ ${cmd}`;
+                history.appendChild(cmdLine);
+                
+                const output = processCommand(cmd);
+                if (output) {
+                    const outDiv = document.createElement('div');
+                    outDiv.className = 'output-line';
+                    outDiv.innerHTML = output;
+                    history.appendChild(outDiv);
+                }
+
+                input.value = '';
+                const termContent = document.getElementById(`term-${id}`);
+                termContent.scrollTop = termContent.scrollHeight;
+            }
+        }
+
+        function processCommand(cmd) {
+            const parts = cmd.split(' ');
+            const main = parts[0].toLowerCase();
+            const arg = parts[1];
+
+            switch(main) {
+                case 'help':
+                    return `<span class="output-info">AVAILABLE COMMANDS:</span>
+  help       Show this help message
+  ls         List directory contents
+  cat [file] Display file contents
+  whoami     Display current user
+  clear      Clear terminal screen
+  neofetch   Display system info
+  open [app] Open app (cv, projects, wireshark)
+  reboot     Restart system
+  exit       Close terminal`;
+                case 'ls':
+                    return Object.keys(FILESYSTEM).map(k => {
+                        return k.endsWith('/') ? `<span style="color:#00ffff">${k}</span>` : k;
+                    }).join('  ');
+                case 'cat':
+                    if (FILESYSTEM[arg]) return FILESYSTEM[arg].replace(/\n/g, '<br>');
+                    return `<span class="output-error">cat: ${arg}: No such file or directory</span>`;
+                case 'whoami': return "root";
+                case 'clear':
+                    setTimeout(() => {
+                        const history = document.querySelectorAll('[id^=history-]');
+                        history.forEach(h => h.innerHTML = '');
+                    }, 10);
+                    return '';
+                case 'neofetch':
+                    return `<span style="color:#ff0000">    _     _            _</span>
+<span style="color:#ff0000">   | |__ | | __ _  ___| |</span>      <span class="output-info">root@blackarch</span>
+<span style="color:#ff0000">   | '_ \\| |/ _\` |/ __| |/ /</span>   ----------------
+<span style="color:#ff0000">   | |_) | | (_| | (__|   < </span>   <span class="output-info">OS</span>: BlackArch Linux x86_64
+<span style="color:#ff0000">   |_.__/|_|\\__,_|\\___|_|\\_\\</span>   <span class="output-info">Host</span>: Web-Portfolio-v1
+                                  <span class="output-info">Kernel</span>: 6.6.9-arch
+                                  <span class="output-info">Uptime</span>: 1337 mins
+                                  <span class="output-info">Packages</span>: 2812 (pacman)
+                                  <span class="output-info">Shell</span>: zsh 5.9
+                                  <span class="output-info">CPU</span>: AMD Ryzen 9 5950X
+                                  <span class="output-info">Memory</span>: 2456MiB / 32000MiB`;
+                case 'open':
+                    if (arg === 'cv') openApp('cv_viewer');
+                    else if (arg === 'projects') openApp('projects');
+                    else if (arg === 'wireshark') openApp('wireshark');
+                    else return `<span class="output-error">App not found. Try 'cv', 'projects', or 'wireshark'.</span>`;
+                    return `Opening ${arg}...`;
+                case 'reboot': location.reload(); return 'Rebooting...';
+                case 'exit': return "Click the X button to close.";
+                case '': return '';
+                default: return `<span class="output-error">zsh: command not found: ${main}</span>`;
+            }
+        }
+
+        /* ==================== CONTENT GENERATORS ==================== */
+        function getCVHtml() {
+            return `
+            <div class="cv-content">
+                <div class="cv-header">
+                    <div class="cv-name">Adnan Syukur</div>
+                    <div class="cv-role">FULL-STACK ENGINEER | RED TEAM | BNSP CERTIFIED</div>
+                    <div style="font-size: 12px; margin-top: 5px; color: #888;">
+                        <i class="fas fa-map-marker-alt"></i> Jakarta Selatan | 
+                        <i class="fab fa-github"></i> SS7ZX | 
+                        <i class="fas fa-envelope"></i> adnannsyukurr@gmail.com
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <div class="cv-section-title">Professional Summary</div>
+                    <p style="font-size: 13px; line-height: 1.6;">
+                        Security-focused Full-Stack Developer and BNSP-Certified Network Engineer (Rank 1). 
+                        Currently pursuing Information Systems (3rd Sem) with a 6-month vocational background in network infrastructure.
+                        Proven track record in building secure, end-to-end applications like C-Pay.
+                    </p>
+                </div>
+
+                <div class="cv-section">
+                    <div class="cv-section-title">Technical Arsenal</div>
+                    <div class="cv-item">
+                        <div style="font-weight: bold; color: var(--accent-cyan); margin-bottom: 5px;">Core Development</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                            <span class="cv-tech-tag">MERN Stack</span>
+                            <span class="cv-tech-tag">Node.js</span>
+                            <span class="cv-tech-tag">React</span>
+                            <span class="cv-tech-tag">MongoDB</span>
+                            <span class="cv-tech-tag">Supabase</span>
+                            <span class="cv-tech-tag">PostgreSQL</span>
+                        </div>
+                    </div>
+                    <div class="cv-item">
+                        <div style="font-weight: bold; color: var(--accent-red); margin-bottom: 5px;">Cyber Security</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                            <span class="cv-tech-tag" style="border-color:red; color:red;">VAPT</span>
+                            <span class="cv-tech-tag">Burp Suite</span>
+                            <span class="cv-tech-tag">OWASP Top 10</span>
+                            <span class="cv-tech-tag">IDOR Mitigation</span>
+                            <span class="cv-tech-tag">Linux Admin</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <div class="cv-section-title">Experience</div>
+                    <div class="cv-item">
+                        <div class="cv-item-header">
+                            <span>Kemenag Jak-Sel</span>
+                            <span style="font-size: 12px; color: #888;">IT Support Intern (3 Mos)</span>
+                        </div>
+                        <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #ccc;">
+                            <li>Deployed network repeaters & WiFi infrastructure.</li>
+                            <li>Managed hardware diagnostics and full-cycle PC assembly.</li>
+                            <li>System lifecycle management for government workstations.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <div class="cv-section-title">Education & Certs</div>
+                    <div class="cv-item">
+                        <div style="color: #fff; font-weight: bold;">Information Systems Technology</div>
+                        <div style="font-size: 12px; color: #888;">Universitas Siber Indonesia (3rd Sem)</div>
+                    </div>
+                    <div class="cv-item">
+                        <div style="color: #fff; font-weight: bold;">Vocational High School (SMK TKJ)</div>
+                        <div style="font-size: 12px; color: var(--accent-green);">Rank 1 National Exam & BNSP Competency</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function getProjectsHtml() {
+            return `
+            <div class="cv-content">
+                <div class="cv-section-title">DEPLOYED PROJECTS</div>
+                
+                <div class="cv-item" style="border-left: 3px solid var(--accent-green);">
+                    <div class="cv-item-header">
+                        <span style="color: var(--accent-green);">C-Pay (Payment System)</span>
+                        <span style="font-size: 10px; border: 1px solid var(--accent-green); padding: 2px 4px; border-radius: 2px;">FULL-STACK</span>
+                    </div>
+                    <p style="font-size: 13px; margin: 5px 0 10px 0;">
+                        Independently engineered a complete internal closed-loop payment ecosystem for campus events.
+                        Handled secure transaction logic and database schemas.
+                    </p>
+                    <div style="display:flex; gap:5px;">
+                        <span class="cv-tech-tag">MERN</span>
+                        <span class="cv-tech-tag">JWT</span>
+                        <span class="cv-tech-tag">Encryption</span>
+                    </div>
+                </div>
+
+                <div class="cv-item" style="border-left: 3px solid var(--accent-cyan);">
+                    <div class="cv-item-header">
+                        <span style="color: var(--accent-cyan);">Enterprise Network Sim</span>
+                        <span style="font-size: 10px; border: 1px solid var(--accent-cyan); padding: 2px 4px; border-radius: 2px;">CISCO</span>
+                    </div>
+                    <p style="font-size: 13px; margin: 5px 0 10px 0;">
+                        Architected a large-scale network simulation for a 4-building corporate project using Cisco Packet Tracer.
+                        Optimized routing and sub-netting.
+                    </p>
+                    <div style="display:flex; gap:5px;">
+                        <span class="cv-tech-tag">Packet Tracer</span>
+                        <span class="cv-tech-tag">VLAN</span>
+                        <span class="cv-tech-tag">Switching</span>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function getBrowserHtml() {
+            return `
+            <div style="display: flex; flex-direction: column; height: 100%; background: #fff; color: #000; font-family: sans-serif;">
+                <div style="padding: 10px; border-bottom: 1px solid #ccc; background: #f0f0f0; display: flex; align-items: center; gap: 10px;">
+                    <div style="display: flex; gap: 5px;">
+                        <i class="fas fa-arrow-left" style="color:#888;"></i>
+                        <i class="fas fa-arrow-right" style="color:#888;"></i>
+                        <i class="fas fa-redo" style="color:#333;"></i>
+                    </div>
+                    <div style="flex: 1; background: #fff; border: 1px solid #ccc; padding: 5px 10px; border-radius: 3px; font-size: 12px; color: #333;">
+                        https://portfolio.adnan-syukur.dev
+                    </div>
+                </div>
+                <div style="flex: 1; padding: 40px; text-align: center; background: linear-gradient(135deg, #1a1a1a 0%, #000 100%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <h1 style="font-family: 'Rajdhani'; font-size: 48px; margin: 0;">ADNAN SYUKUR</h1>
+                    <p style="color: var(--accent-red); letter-spacing: 3px;">CYBER SECURITY // FULL STACK</p>
+                    <div style="margin-top: 30px;">
+                        <button style="background: var(--accent-red); color: white; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold;" onclick="openApp('cv_viewer')">DOWNLOAD CV</button>
+                        <button style="background: transparent; border: 1px solid #fff; color: white; padding: 10px 20px; cursor: pointer; margin-left: 10px;">CONTACT ME</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        /* ==================== CONTEXT MENU ==================== */
+        window.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const menu = document.getElementById('context-menu');
+            menu.style.display = 'block';
+            menu.style.left = e.clientX + 'px';
+            menu.style.top = e.clientY + 'px';
+        });
+
+        window.addEventListener('click', () => {
+            document.getElementById('context-menu').style.display = 'none';
+        });
+
+    </script>
+</body>
+</html>
